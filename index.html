@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>클래스룸 자리 바꾸기 - 스마트 교실 자리 배치기</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- CSS Stylesheet -->
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="dark-theme">
+  <div class="app-container">
+    <!-- 사이드바: 설정 영역 -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="logo">
+          <i data-lucide="graduation-cap"></i>
+          <span>스마트 자리 바꾸기</span>
+        </div>
+      </div>
+
+      <div class="sidebar-content">
+        <!-- 1. 학생 명단 관리 -->
+        <section class="config-section">
+          <h3>
+            <i data-lucide="users"></i>
+            학생 명단 입력
+          </h3>
+          <p class="section-desc">이름을 줄바꿈이나 쉼표(,)로 구분해서 입력해주세요.</p>
+          <textarea id="student-input" placeholder="김철수, 이영희, 박민수, ..."></textarea>
+          <div class="student-count-badge">
+            등록된 학생: <span id="student-count">0</span>명
+          </div>
+        </section>
+
+        <!-- 2. 교실 구조 설정 -->
+        <section class="config-section">
+          <h3>
+            <i data-lucide="grid"></i>
+            교실 그리드 설정
+          </h3>
+          <div class="grid-inputs">
+            <div class="input-group">
+              <label for="grid-rows">행 (줄수)</label>
+              <input type="number" id="grid-rows" min="1" max="12" value="5">
+            </div>
+            <div class="input-group">
+              <label for="grid-cols">열 (칸수)</label>
+              <input type="number" id="grid-cols" min="1" max="12" value="6">
+            </div>
+          </div>
+          <div class="seat-info-badge">
+            배치 가능한 자리: <span id="seat-count">30</span>석
+          </div>
+        </section>
+
+        <!-- 3. 자리 배치 모드 및 옵션 -->
+        <section class="config-section">
+          <h3>
+            <i data-lucide="settings"></i>
+            배치 옵션 설정
+          </h3>
+          <div class="toggle-group">
+            <label class="switch-label">
+              <span>자리 고정(잠금) 모드 활성화</span>
+              <input type="checkbox" id="lock-mode-toggle">
+              <span class="slider"></span>
+            </label>
+            <p class="help-text">켜짐 상태에서 교실 자리를 클릭하면 학생을 지정하여 고정할 수 있습니다.</p>
+          </div>
+
+          <div class="mode-select">
+            <label class="radio-label">
+              <input type="radio" name="draw-mode" value="mode-a" checked>
+              <span class="radio-custom"></span>
+              <div class="radio-text">
+                <strong>모드 A: 전체 랜덤 배치</strong>
+                <p>모든 카드가 무작위로 뒤집히며 일괄 배치됩니다.</p>
+              </div>
+            </label>
+            <label class="radio-label">
+              <input type="radio" name="draw-mode" value="mode-b">
+              <span class="radio-custom"></span>
+              <div class="radio-text">
+                <strong>모드 B: 개별 룰렛 배치</strong>
+                <p>원하는 자리를 선택하면 남은 학생 중 룰렛으로 뽑습니다.</p>
+              </div>
+            </label>
+          </div>
+        </section>
+
+        <!-- 4. 실행 및 제어 액션 -->
+        <div class="action-buttons">
+          <button id="btn-shuffle" class="btn btn-primary">
+            <i data-lucide="shuffle"></i>
+            <span>자리 배치 시작</span>
+          </button>
+          <button id="btn-reset" class="btn btn-secondary">
+            <i data-lucide="rotate-ccw"></i>
+            <span>자리 초기화</span>
+          </button>
+          <button id="btn-capture" class="btn btn-accent">
+            <i data-lucide="download"></i>
+            <span>이미지로 저장</span>
+          </button>
+        </div>
+      </div>
+      
+      <div class="sidebar-footer">
+        <p>© 2026 Smart Seat Picker</p>
+      </div>
+    </aside>
+
+    <!-- 메인 화면: 교실 그리드 영역 -->
+    <main class="main-content">
+      <header class="top-bar">
+        <div class="status-summary">
+          <div class="summary-item">
+            <span class="label">미배치 학생</span>
+            <span id="unassigned-count" class="value">0</span>
+          </div>
+          <div class="summary-item">
+            <span class="label">고정된 자리</span>
+            <span id="locked-count" class="value">0</span>
+          </div>
+        </div>
+        <button id="btn-theme-toggle" class="theme-toggle-btn" aria-label="테마 변경">
+          <i data-lucide="sun" class="sun-icon"></i>
+          <i data-lucide="moon" class="moon-icon"></i>
+        </button>
+      </header>
+
+      <div class="classroom-wrapper" id="classroom-capture-area">
+        <!-- 칠판 영역 (FRONT) -->
+        <div class="blackboard">
+          <div class="chalkboard-frame">
+            <div class="chalkboard-content">
+              <span>칠 판 (FRONT)</span>
+            </div>
+            <div class="chalk-holder">
+              <span class="chalk white"></span>
+              <span class="chalk red"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 교실 책상/자리 그리드 -->
+        <div class="classroom-grid" id="classroom-grid-container">
+          <!-- JS로 동적 생성 -->
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- 모달: 자리 고정 시 학생 선택용 다이얼로그 -->
+  <div id="student-select-modal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>자리 고정 학생 선택</h2>
+        <button id="btn-close-modal" class="btn-close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">이 자리에 고정 배치할 학생을 선택해 주세요.</p>
+        <div class="modal-student-grid" id="modal-student-list">
+          <!-- 학생 목록 버튼들이 채워짐 -->
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-release-lock" class="btn btn-danger">고정 해제</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 모달: 개별 룰렛 연출용 대형 다이얼로그 -->
+  <div id="roulette-modal" class="modal">
+    <div class="modal-content roulette-content">
+      <div class="roulette-header">
+        <h2 id="roulette-target-seat-label">0행 0열 자리 추첨 중...</h2>
+      </div>
+      <div class="roulette-spinner-container">
+        <div class="roulette-pointer">▼</div>
+        <div class="roulette-viewport">
+          <div class="roulette-strip" id="roulette-strip-element">
+            <!-- 롤링될 이름들 -->
+          </div>
+        </div>
+      </div>
+      <div class="roulette-footer">
+        <div class="roulette-status-text" id="roulette-message">대기 중...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- html2canvas, canvas-confetti 라이브러리 CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <!-- App JS -->
+  <script src="app.js"></script>
+</body>
+</html>
